@@ -1,6 +1,6 @@
 /**
  * A prescription dispensed once only, e.g. a course of antibiotics.
- * A one-off prescription IS A prescription. (Lesson 3, section 4.1)
+ * A one-off prescription IS A prescription.
  */
 public class OneOffPrescription extends Prescription {
 

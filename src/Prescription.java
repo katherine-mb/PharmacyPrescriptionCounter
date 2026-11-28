@@ -38,7 +38,7 @@ public abstract class Prescription {
 
     public void setQuantity(int quantity) {
         if (quantity <= 1) {
-            throw new IllegalArgumentException("Quantity must be at least 1.")
+            throw new IllegalArgumentException("Quantity must be at least 1.");
         }
         this.quantity = quantity;
     }
