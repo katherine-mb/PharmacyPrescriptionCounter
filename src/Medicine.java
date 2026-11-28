@@ -5,12 +5,27 @@
 public class Medicine {
 
     private final String code;
+    // name of medicine
     private String name;
+    // whether it is tablet, capsule, syrup or cream
     private DosageType type;
+    // price of one unit (in euros)
     private double unitPrice;
+    // how many units are available
     private int stock;
 
 
+    /**
+     * Constructor for the medicine
+     * Validation/checks are in the setters
+     *
+     *  @param code      the medicine code, it must not be empty
+     *  @param name      the medicine name, it must not be empty
+     *  @param type      the dosage type, it must not be null
+     *  @param unitPrice price per unit, it must be greater than zero
+     *  @param stock     units on the shelf, it must be zero or more
+     *  @throws IllegalArgumentException if any value is invalid
+     * */
     public Medicine(String code, String name, DosageType type, double unitPrice, int stock) {
         if (code == null || code.trim().isEmpty()) {
             throw new IllegalArgumentException("Medicine code cannot be empty.");
@@ -68,5 +83,27 @@ public class Medicine {
 
     public int getStock() {
         return stock;
+    }
+
+    /**
+     * Takes units off the shelf when a prescription is dispensed.
+     * Returns false instead of going below zero.
+     *
+     * @param quantity the number of units dispensed
+     * @return true if the stock was reduced, false if there was not enough
+     */
+
+    public boolean reduceStock(int quantity) {
+        if (quantity <= stock) {
+            stock = stock - quantity;
+            return true;
+        } else {
+            return false;
+        }
+    }
+
+    @Override
+    public String toString() {
+        return code + " " + name + " (" + type + ") " + String.format("%.2f", unitPrice) + " EUR, " + stock + " in stock";
     }
 }
