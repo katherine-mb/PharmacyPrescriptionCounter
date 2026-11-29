@@ -9,7 +9,7 @@ import java.util.Queue;
 
 /**
  * The counter's waiting list: prescriptions are served strictly in the order
- * they were handed in. This is the extra feature of personalisation
+ * they were handed in. This is the extra feature of personalization row 1.
  */
 public class WaitingList {
 

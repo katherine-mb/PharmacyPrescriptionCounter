@@ -145,13 +145,18 @@ public class Pharmacy {
         return waitingList.getAll();
     }
 
+    /**
+     * Returns how many prescriptions are waiting.
+     *
+     * @return the number waiting
+     */
     public int getWaitingCount() {
         return waitingList.size();
     }
 
     /**
      * Sells an over-the-counter medicine straight away, without a prescription.
-     * <p>
+     *
      * instanceof first, then the cast, so the cast is safe.
      *
      * @param code     the medicine code
