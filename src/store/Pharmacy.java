@@ -63,6 +63,10 @@ public class Pharmacy {
     public boolean removeMedicine(String code) {
         if (code == null) {
             return false;
+        }
+        Medicine removed = medicines.remove(code.trim());
+        if (removed == null) {
+            return false;
         } else {
             return true;
         }
