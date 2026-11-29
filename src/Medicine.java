@@ -4,6 +4,7 @@
 * */
 public class Medicine {
 
+    //identifies the medicine code
     private final String code;
     // name of medicine
     private String name;
@@ -37,6 +38,7 @@ public class Medicine {
         setStock(stock);
     }
 
+    //sets the name
     public void setName(String name) {
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("Medicine name cannot be empty.");
@@ -44,6 +46,7 @@ public class Medicine {
         this.name = name.trim();
     }
 
+    //sets the dosage form
     public void setType(DosageType type) {
         if (type == null) {
             throw new IllegalArgumentException("Please choose a dosage type.");
@@ -51,6 +54,7 @@ public class Medicine {
         this.type = type;
     }
 
+    //sets the price of one unit
     public void setUnitPrice(double unitPrice) {
         if (unitPrice <= 0) {
             throw new IllegalArgumentException("Unit price must be greater than zero.");
@@ -58,6 +62,7 @@ public class Medicine {
         this.unitPrice = unitPrice;
     }
 
+    //sets the stock level
     public void setStock(int stock) {
         if (stock < 0) {
             throw new IllegalArgumentException("Stock cannot be negative.");
@@ -65,22 +70,27 @@ public class Medicine {
         this.stock = stock;
     }
 
+    //returns the medicine code
     public String getCode() {
         return code;
     }
 
+    //returns the name
     public String getName() {
         return name;
     }
 
+    //returns the dosage type
     public DosageType setType() {
         return type;
     }
 
+    //returns the price for one unit
     public double getUnitPrice() {
         return unitPrice;
     }
 
+    //returns the stock level
     public int getStock() {
         return stock;
     }
@@ -102,6 +112,7 @@ public class Medicine {
         }
     }
 
+    //describe the medicine in one line
     @Override
     public String toString() {
         return code + " " + name + " (" + type + ") " + String.format("%.2f", unitPrice) + " EUR, " + stock + " in stock";

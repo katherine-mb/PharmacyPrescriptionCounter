@@ -1,5 +1,7 @@
 /**
  * A prescription can either be one-off or repeat
+ * Abstract: a prescription is always either one-off or repeat, and only the kind
+ * knows whether it can still be dispensed.
  */
 public abstract class Prescription {
 
@@ -15,6 +17,15 @@ public abstract class Prescription {
     // name of the doctor who prescribed the medicine
     private String doctorName;
 
+    /**
+     * Constructor for a prescription. The checks are in the setters.
+     *
+     * @param patientName the patient's name; must not be empty
+     * @param medicine    the medicine; must not be null
+     * @param quantity    units per dispensing; at least 1
+     * @param doctorName  the doctor's name; must not be empty
+     * @throws IllegalArgumentException if any value is invalid
+     */
     public Prescription(String patientName, Medicine medicine, int quantity, String doctorName) {
         setPatientName(patientName);
         setMedicine(medicine);
@@ -22,6 +33,7 @@ public abstract class Prescription {
         setDoctorName(doctorName);
     }
 
+    //sets the patient's name
     public void setPatientName(String patientName){
         if (patientName == null || patientName.trim().isEmpty()) {
             throw new IllegalArgumentException("Patient name cannot be empty.");
@@ -29,6 +41,7 @@ public abstract class Prescription {
         this.patientName = patientName.trim();
     }
 
+    //sets the medicine
     public void setMedicine(Medicine medicine){
         if (medicine == null) {
             throw new IllegalArgumentException("Please choose a medicine.");
@@ -36,6 +49,7 @@ public abstract class Prescription {
         this.medicine = medicine;
     }
 
+    //sets the quantity
     public void setQuantity(int quantity) {
         if (quantity <= 1) {
             throw new IllegalArgumentException("Quantity must be at least 1.");
@@ -43,6 +57,7 @@ public abstract class Prescription {
         this.quantity = quantity;
     }
 
+    //sets the doctor name
     public void setDoctorName(String doctorName) {
         if (doctorName == null || doctorName.trim().isEmpty()) {
             throw new IllegalArgumentException("Doctor name cannot be empty");
@@ -51,30 +66,43 @@ public abstract class Prescription {
     }
 
 
+    //returns the patient's name
     public String getPatientName() {
         return patientName;
     }
 
+    //returns the medicine
     public Medicine getMedicine() {
         return medicine;
     }
 
+    //returns the quantity
     public int getQuantity() {
         return quantity;
     }
 
+    //returns the doctor name
     public String getDoctorName() {
         return doctorName;
     }
 
+    /**
+     * The calculation of what the patient pays at hte counter,
+     * which is medication they are checking out and the 8% fee
+     *
+     * @return the total in EURO
+     */
     public double calculateTotal() {
         double baseCost = medicine.getUnitPrice() * quantity;
         double fee = baseCost * DISPENSING_FEE;
         return baseCost + fee;
     }
 
+    //whether the prescription may be dispensed now
+    //each kind has its own rule
     public abstract boolean canBeDispensed();
 
+    //records one despensing (if allowed)
     public abstract boolean dispense();
 
     @Override
