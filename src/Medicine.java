@@ -95,6 +95,11 @@ public class Medicine {
         return stock;
     }
 
+    //checks if medicine needs prescription
+    public boolean requiresPrescription() {
+        return true;
+    }
+
     /**
      * Takes units off the shelf when a prescription is dispensed.
      * Returns false instead of going below zero.
