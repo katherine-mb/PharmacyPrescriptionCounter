@@ -8,14 +8,20 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Comparator;
+import java.util.Collections;
+
 
 /**
  * The pharmacy holds the medicines, the dispensed prescriptions and the
  * waiting list, and it is the only class that changes them.
+ *
+ * Name: Aikaterini Balanika
+ * ID: 277271
+ * Personalization Row Number: 1
  */
 public class Pharmacy {
 
@@ -35,6 +41,36 @@ public class Pharmacy {
     private final WaitingList waitingList = new WaitingList();
 
     /**
+     * The file the data was last loaded from or saved to. Not final: the user can
+     * choose another with Open or Save As. (Lesson 16, section 6.1)
+     */
+    private Path file = DEFAULT_FILE;
+
+    /**
+     * True when something has changed since the last save, so the window knows
+     * whether to ask to save first
+     */
+    private boolean changed = false;
+
+    /**
+     * Returns the file the data belongs to.
+     *
+     * @return the current file
+     */
+    public Path getFile() {
+        return file;
+    }
+
+    /**
+     * Returns whether anything has changed since the last save or load.
+     *
+     * @return true if there are unsaved changes
+     */
+    public boolean isChanged() {
+        return changed;
+    }
+
+    /**
      * Adds a medicine to the shelves.
      *
      * @param medicine the medicine to add; must not be null
@@ -48,6 +84,7 @@ public class Pharmacy {
             throw new IllegalArgumentException("A medicine with code " + medicine.getCode() + " already exists.");
         }
         medicines.put(medicine.getCode(), medicine);
+        changed = true;
     }
 
     /**
@@ -66,19 +103,54 @@ public class Pharmacy {
     /**
      * Removes a medicine from the shelves.
      *
+     * A medicine still used by a record or by someone waiting cannot be removed:
+     * the record would be saved with a code that no longer exists, and lost the next
+     * time the file is loaded.
+     *
      * @param code the medicine code
      * @return true if a medicine was removed, false if no medicine had that code
+     * @throws IllegalArgumentException if a record or a waiting prescription uses it
      */
     public boolean removeMedicine(String code) {
         if (code == null) {
             return false;
         }
-        Medicine removed = medicines.remove(code.trim());
+        String key = code.trim();
+        // anyMatch: is there at least one? (Lesson 12, section 4.3)
+        boolean usedByRecord = records.stream()
+                .anyMatch(p -> p.getMedicine().getCode().equals(key));
+        boolean usedByWaiting = waitingList.getAll().stream()
+                .anyMatch(p -> p.getMedicine().getCode().equals(key));
+        if (usedByRecord || usedByWaiting) {
+            throw new IllegalArgumentException("Medicine " + key
+                    + " cannot be removed: a prescription still uses it.");
+        }
+        Medicine removed = medicines.remove(key);
         if (removed == null) {
             return false;
         } else {
+            changed = true;
             return true;
         }
+    }
+
+    /**
+     * Adds a delivery to a medicine's stock.
+     *
+     * @param code   the medicine code
+     * @param amount the number of units delivered; at least 1
+     * @throws IllegalArgumentException if the code is unknown or the amount is less than 1
+     */
+    public void restock(String code, int amount) {
+        Medicine medicine = findMedicine(code);
+        if (medicine == null) {
+            throw new IllegalArgumentException("No medicine has the code " + code + ".");
+        }
+        if (amount < 1) {
+            throw new IllegalArgumentException("The delivery must be at least 1 unit.");
+        }
+        medicine.setStock(medicine.getStock() + amount);
+        changed = true;
     }
 
     /**
@@ -88,7 +160,9 @@ public class Pharmacy {
      * @return a list of all the medicines
      */
     public List<Medicine> getMedicines() {
-        return new ArrayList<>(medicines.values());
+        return medicines.values().stream()
+                .sorted(Comparator.comparing(Medicine::getCode))
+                .toList();
     }
 
     /**
@@ -121,7 +195,7 @@ public class Pharmacy {
             return "Nobody is waiting.";
         }
         if (!next.canBeDispensed()) {
-            return next.getPatientName() + ";s prescription has already been fully used.";
+            return next.getPatientName() + "'s prescription has already been fully used.";
         }
         Medicine medicine = next.getMedicine();
         boolean enoughStock = medicine.reduceStock(next.getQuantity());
@@ -129,6 +203,7 @@ public class Pharmacy {
             return "Not enough " + medicine.getName() + " in stock for " + next.getPatientName() + ": " + medicine.getStock() + " left, " + next.getQuantity() + " needed.";
         }
         next.dispense();
+        changed = true;
         // a repeat prescription comes back several times, but recorded only once
         if (!records.contains(next)) {
             records.add(next);
@@ -181,6 +256,7 @@ public class Pharmacy {
         if (medicine instanceof OverTheCounterMedicine) {
             OverTheCounterMedicine otc = (OverTheCounterMedicine) medicine;   // safe: we just checked
             if (otc.sell(quantity)) {
+                changed = true;
                 return "Sold " + quantity + " x " + otc.getName() + ", pays "
                         + String.format("%.2f", otc.calculateSalePrice(quantity)) + " EUR.";
             } else {
@@ -208,7 +284,11 @@ public class Pharmacy {
      * @return true if it was deleted, false if it was not in the records
      */
     public boolean removeRecord(Prescription prescription) {
-        return records.remove(prescription);
+        boolean removed = records.remove(prescription);
+        if (removed) {
+            changed = true;
+        }
+        return removed;
     }
 
 
@@ -239,6 +319,9 @@ public class Pharmacy {
                 Files.createDirectories(file.getParent());
             }
             Files.write(file, lines);
+            // Save As means that it should write there and stay there
+            this.file = file;
+            changed = false;
             return true;
         } catch (IOException e) {
             System.out.println("Could not save to " + file + ": " + e.getMessage());
@@ -259,6 +342,7 @@ public class Pharmacy {
     public boolean load(Path file) {
         if (!Files.exists(file)) {
             System.out.println("  no file yet at " + file + " -- starting empty");
+            this.file = file;
             return true;
         }
         List<String> lines;
@@ -302,6 +386,8 @@ public class Pharmacy {
                 }
             }
         }
+        this.file = file;
+        changed = false;
         System.out.println("  loaded " + medicinesLoaded + " medicine(s) and "
                 + recordsLoaded + " record(s) from " + file);
         return true;
