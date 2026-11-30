@@ -45,6 +45,9 @@ public abstract class Prescription {
         if (patientName == null || patientName.trim().isEmpty()) {
             throw new IllegalArgumentException("Patient name cannot be empty.");
         }
+        if (patientName.contains(",")) {
+            throw new IllegalArgumentException("Patient name cannot contain a comma.");
+        }
         this.patientName = patientName.trim();
     }
 

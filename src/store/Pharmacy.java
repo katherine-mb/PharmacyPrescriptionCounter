@@ -20,7 +20,7 @@ import java.util.Map;
 public class Pharmacy {
 
     //where the fata lives when nothing else is chosen (relative so it works on any computer)
-    private static final Path DEFAULT_FILE = Path.of("data", "pharmacy.csv");
+    public static final Path DEFAULT_FILE = Path.of("data", "pharmacy.csv");
 
     //the first line of the file, for anyone opening it in a spreadsheet
     private static final String HEADER = "kind,details";

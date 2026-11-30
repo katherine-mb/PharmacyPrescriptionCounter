@@ -63,7 +63,7 @@ public class Medicine {
 
     //sets the price of one unit
     public void setUnitPrice(double unitPrice) {
-        if (unitPrice < 0) {
+        if (unitPrice <= 0) {
             throw new IllegalArgumentException("Unit price must be greater than zero.");
         }
         this.unitPrice = unitPrice;
