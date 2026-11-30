@@ -1,8 +1,14 @@
 package model;
+
+import java.util.Map;
+
 /**
  * A prescription can either be one-off or repeat
  * Abstract: a prescription is always either one-off or repeat, and only the kind
  * knows whether it can still be dispensed.
+ *
+ * Name: Aikaterini Melitini Balanika
+ * ID: 277271
  */
 public abstract class Prescription {
 
@@ -63,6 +69,9 @@ public abstract class Prescription {
         if (doctorName == null || doctorName.trim().isEmpty()) {
             throw new IllegalArgumentException("Doctor name cannot be empty");
         }
+        if (doctorName.contains(",")) {
+            throw new IllegalArgumentException("Doctor name cannot contain a comma.");
+        }
         this.doctorName = doctorName.trim();
     }
 
@@ -105,6 +114,65 @@ public abstract class Prescription {
 
     //records one despensing (if allowed)
     public abstract boolean dispense();
+
+    /**
+     * The prescription as one line of the CSV file. Each kind writes its own
+     * fields, so this has no body here
+     *
+     * @return one line of CSV
+     */
+    public abstract String toCsv();
+
+    public static Prescription fromCsv(String line, Map<String, Medicine> medicines) {
+        String[] parts = line.split(",");
+        String kind = parts[0].trim();
+
+        if (kind.equals("ONEOFF")) {
+            if (parts.length != 6) {
+                System.out.println(" skipped (a one-off prescription needs 6 fields): " + line);
+                return null;
+            }
+        } else if (kind.equals("REPEAT")) {
+            if (parts.length != 7) {
+                System.out.println(" skipped (a repeat prescription needs 7 fields): " + line);
+                return null;
+            }
+        } else {
+            System.out.println(" skipped (unknown kind of prescription): " + line);
+            return null;
+        }
+
+        // a medicine must exist
+        Medicine medicine = medicines.get(parts[2].trim());
+        if (medicine == null) {
+            System.out.println("  skipped (no medicine with code " + parts[2].trim() + "): " + line);
+            return null;
+        }
+
+        try {
+            String patientName = parts[1].trim();
+            int quantity = Integer.parseInt(parts[3].trim());
+            String doctorName = parts[4].trim();
+            if (kind.equals("ONEOFF")) {
+                OneOffPrescription oneOff = new OneOffPrescription(patientName, medicine, quantity, doctorName);
+                oneOff.setDispensed(Boolean.parseBoolean(parts[5].trim()));
+                return oneOff;
+            } else {
+                int totalRefills = Integer.parseInt(parts[5].trim());
+                RepeatPrescription repeat = new RepeatPrescription(patientName, medicine, quantity, doctorName, totalRefills);
+                repeat.setRefillsUsed(Integer.parseInt(parts[6].trim()));
+                return repeat;
+            }
+        } catch (NumberFormatException e) {
+            // conversion failed
+            System.out.println("  skipped (a number could not be read): " + line);
+            return null;
+        } catch (IllegalArgumentException e) {
+            // a setter or constructor refused a value
+            System.out.println("  skipped (" + e.getMessage() + "): " + line);
+            return null;
+        }
+    }
 
     @Override
     public String toString() {

@@ -61,6 +61,15 @@ public class OneOffPrescription extends Prescription {
         this.dispensed = dispensed;
     }
 
+     /**
+     * The one-off prescription as one CSV line. The medicine is stored by its code.
+     */
+    @Override
+    public String toCsv() {
+        return String.join(",", "ONEOFF", getPatientName(), getMedicine().getCode(),
+                String.valueOf(getQuantity()), getDoctorName(), String.valueOf(dispensed));
+    }
+
     // adds the kind and status to the parent's description
     @Override
     public String toString() {

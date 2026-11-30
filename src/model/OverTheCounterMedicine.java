@@ -3,6 +3,9 @@ package model;
  * A medicine sold without a prescription
  * An over-the-counter medicine IS A medicine, so it inherits the code, name,
  * form, price and stock.
+ *
+ * Name: Aikaterini Melitini Balanika
+ * ID: 277271
  */
 public class OverTheCounterMedicine extends Medicine {
 
@@ -74,6 +77,16 @@ public class OverTheCounterMedicine extends Medicine {
         }
         return reduceStock(quantity);
     }
+
+    /**
+     * The over-the-counter medicine as one CSV line.
+     * Overrides Medicine.toCsv().
+     */
+    @Override
+    public String toCsv() {
+        return String.join(",", "OTC", getCode(), getName(), getType().name(), String.valueOf(getUnitPrice()), String.valueOf(getStock()), String.valueOf(maxPerSale));
+    }
+
 
     //adds the limit to the parent's description
     @Override

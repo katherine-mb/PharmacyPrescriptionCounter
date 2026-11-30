@@ -83,6 +83,11 @@ public class RepeatPrescription extends Prescription{
         this.refillsUsed = refillsUsed;
     }
 
+    @Override
+    public String toCsv() {
+        return String.join(",", "REPEAT", getPatientName(), getMedicine().getCode(), String.valueOf(getQuantity()), getDoctorName(), String.valueOf(totalRefills), String.valueOf(refillsUsed));
+    }
+
     //adds the kind and refills left to the description
     @Override
     public String toString() {

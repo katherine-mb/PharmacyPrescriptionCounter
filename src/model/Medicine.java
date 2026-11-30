@@ -32,6 +32,9 @@ public class Medicine {
         if (code == null || code.trim().isEmpty()) {
             throw new IllegalArgumentException("Medicine code cannot be empty.");
         }
+        if (code.contains(",")) {
+            throw new IllegalArgumentException("Medicine code cannot contain a comma");
+        }
         this.code = code.trim();
         setName(name);
         setType(type);
@@ -43,6 +46,9 @@ public class Medicine {
     public void setName(String name) {
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("Medicine name cannot be empty.");
+        }
+        if (name.contains(",")) {
+            throw new IllegalArgumentException("Medicine name cannot contain a comma");
         }
         this.name = name.trim();
     }
@@ -57,7 +63,7 @@ public class Medicine {
 
     //sets the price of one unit
     public void setUnitPrice(double unitPrice) {
-        if (unitPrice <= 0) {
+        if (unitPrice < 0) {
             throw new IllegalArgumentException("Unit price must be greater than zero.");
         }
         this.unitPrice = unitPrice;
@@ -115,6 +121,66 @@ public class Medicine {
             return true;
         } else {
             return false;
+        }
+    }
+
+    /**
+     * The medicine as one line of the CSV file. toCsv() only builds the line;
+     * Pharmacy writes it.
+     */
+    public String toCsv() {
+        return String.join(",", "MEDICINE", code, name, type.name(), String.valueOf(unitPrice),String.valueOf(stock));
+    }
+
+    /**
+     * Rebuilds a medicine from one line of the CSV file.
+     */
+    public static Medicine fromCsv(String line) {
+        String[] parts = line.split(",");
+        String kind = parts[0].trim();
+
+        if (kind.equals("MEDICINE")) {
+            if (parts.length !=6) {
+                System.out.println(" skipped (a medicine needs 6 fields): " + line);
+                return null;
+            }
+        } else if (kind.equals("OTC")) {
+            if (parts.length != 7) {
+                System.out.println(" skipped (an over-the-counter medicine needs 7 fields): " + line);
+                return null;
+            }
+        }else {
+            System.out.println(" skipped (unknown kind of medicine): " + line);
+            return null;
+        }
+
+        DosageType type;
+        try {
+            type = DosageType.valueOf(parts[3].trim());
+        } catch (IllegalArgumentException e) {
+            System.out.println(" skipped (unknown dosage type " + parts[3].trim() + "): " + line);
+            return null;
+        }
+
+        try {
+            String code = parts[1].trim();
+            String name = parts[2].trim();
+            double unitPrice = Double.parseDouble(parts[4].trim());
+            int stock = Integer.parseInt(parts[5].trim());
+            if (kind.equals("OTC")) {
+                int maxPerSale = Integer.parseInt(parts[6].trim());
+                return new OverTheCounterMedicine(code, name, type, unitPrice, stock, maxPerSale);
+            } else {
+                return new Medicine(code, name, type, unitPrice, stock);
+            }
+        // conversion failed, a word where a number belongs
+        } catch (NumberFormatException e) {
+                System.out.println(" skipped (a number could not be read): " + line);
+                return null;
+        // a setter refused a value like a negative price
+        } catch (IllegalArgumentException e) {
+            System.out.println(" skipped (" + e.getMessage() + "): " + line);
+            return null;
         }
     }
 

@@ -4,6 +4,9 @@ import model.Medicine;
 import model.OverTheCounterMedicine;
 import model.Prescription;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -15,6 +18,12 @@ import java.util.Map;
  * waiting list, and it is the only class that changes them.
  */
 public class Pharmacy {
+
+    //where the fata lives when nothing else is chosen (relative so it works on any computer)
+    private static final Path DEFAULT_FILE = Path.of("data", "pharmacy.csv");
+
+    //the first line of the file, for anyone opening it in a spreadsheet
+    private static final String HEADER = "kind,details";
 
     //every medicine, looked up by its code
     private final Map<String, Medicine> medicines = new HashMap<>();
@@ -120,7 +129,7 @@ public class Pharmacy {
             return "Not enough " + medicine.getName() + " in stock for " + next.getPatientName() + ": " + medicine.getStock() + " left, " + next.getQuantity() + " needed.";
         }
         next.dispense();
-        // A repeat prescription comes back several times: record it only once.
+        // a repeat prescription comes back several times, but recorded only once
         if (!records.contains(next)) {
             records.add(next);
         }
@@ -200,5 +209,101 @@ public class Pharmacy {
      */
     public boolean removeRecord(Prescription prescription) {
         return records.remove(prescription);
+    }
+
+
+    /**
+     * Saves every medicine and every record to one CSV file, replacing what was there.
+     * Medicines are written first, because loading a prescription needs its medicine.
+     *
+     * The waiting list is not saved: the customers in it are standing at the counter,
+     * and nobody is waiting once the pharmacy has closed.
+     *
+     * @param file where to save, like DEFAULT_FILE
+     * @return true if it was saved, false if the disk refused
+     */
+    public boolean save(Path file) {
+        List<String> lines = new ArrayList<>();
+        lines.add(HEADER);
+        for (Medicine medicine : medicines.values()) {
+            //otc medicines write their own line
+            lines.add(medicine.toCsv());
+        }
+        for (Prescription prescription : records) {
+            //each kind writes its own line
+            lines.add(prescription.toCsv());
+        }
+        try {
+            // make the data folder first, files.write will not create it
+            if (file.getParent() != null) {
+                Files.createDirectories(file.getParent());
+            }
+            Files.write(file, lines);
+            return true;
+        } catch (IOException e) {
+            System.out.println("Could not save to " + file + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Loads medicines and records from a CSV file, replacing what is held now.
+     *
+     * A missing file is not an error, on the very first run there is no file yet,
+     * so the pharmacy simply starts empty.
+     * A bad line is reported and skipped, so it cannot lose the good ones.
+     *
+     * @param file the file to read
+     * @return true if the file was read (or did not exist yet), false if it could not be read
+     */
+    public boolean load(Path file) {
+        if (!Files.exists(file)) {
+            System.out.println("  no file yet at " + file + " -- starting empty");
+            return true;
+        }
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(file);
+        } catch (IOException e) {
+            System.out.println("Could not read " + file + ": " + e.getMessage());
+            return false;
+        }
+
+        // opening a file replaces what was held before
+        medicines.clear();
+        records.clear();
+        waitingList.clear();
+
+        int medicinesLoaded = 0;
+        int recordsLoaded = 0;
+        // start at 1: line 0 is the header
+        for (int i = 1; i < lines.size(); i++) {
+            String line = lines.get(i);
+            if (line.trim().isEmpty()) {
+                // skip blank lines
+                continue;
+            }
+            String kind = line.split(",")[0].trim();
+            if (kind.equals("MEDICINE") || kind.equals("OTC")) {
+                Medicine medicine = Medicine.fromCsv(line);
+                if (medicine != null) {
+                    if (medicines.containsKey(medicine.getCode())) {
+                        System.out.println("  skipped (duplicate medicine code): " + line);
+                    } else {
+                        medicines.put(medicine.getCode(), medicine);
+                        medicinesLoaded = medicinesLoaded + 1;
+                    }
+                }
+            } else {
+                Prescription prescription = Prescription.fromCsv(line, medicines);
+                if (prescription != null) {
+                    records.add(prescription);
+                    recordsLoaded = recordsLoaded + 1;
+                }
+            }
+        }
+        System.out.println("  loaded " + medicinesLoaded + " medicine(s) and "
+                + recordsLoaded + " record(s) from " + file);
+        return true;
     }
 }

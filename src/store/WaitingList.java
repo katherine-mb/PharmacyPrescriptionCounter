@@ -71,6 +71,13 @@ public class WaitingList {
         return queue.size();
     }
 
+     /**
+     * Empties the waiting list, like when a different file is opened.
+     */
+    public void clear() {
+        queue.clear();
+    }
+
     /**
      * Returns a copy of the waiting prescriptions, front first, so the window can
      * show them. It is a copy, so changing it cannot change the real queue.
