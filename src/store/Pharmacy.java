@@ -367,7 +367,12 @@ public class Pharmacy {
                 // skip blank lines
                 continue;
             }
-            String kind = line.split(",")[0].trim();
+            String[] fields = line.split(",");
+            if (fields.length == 0) {
+                System.out.println("  skipped (no fields): " + line);
+                continue;
+            }
+            String kind = fields[0].trim();
             if (kind.equals("MEDICINE") || kind.equals("OTC")) {
                 Medicine medicine = Medicine.fromCsv(line);
                 if (medicine != null) {
