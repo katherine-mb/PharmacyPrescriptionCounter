@@ -48,8 +48,9 @@ public class RecordsPanel extends JPanel {
     private final DefaultListModel<Prescription> recordsModel = new DefaultListModel<>();
     private final JList<Prescription> recordsList = new JList<>(recordsModel);
 
-    // the statistic, and the same average per dosage type
+    // the statistic shown large, and the same average per dosage type
     private final JLabel averageLabel = new JLabel();
+    private final JLabel averageCaption = new JLabel("Average paid per prescription (incl. 8% dispensing fee)");
     private final JLabel byTypeLabel = new JLabel();
 
     // how many records the search and filter left
@@ -72,44 +73,51 @@ public class RecordsPanel extends JPanel {
         }
 
         // the controls across the top
-        JButton searchButton = new JButton("Search");
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        controls.add(new JLabel("Patient:"));
+        JButton searchButton = Theme.secondaryButton("Search");
+        searchField.setPreferredSize(new Dimension(190, 32));
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        controls.add(Theme.formLabel("Patient"));
         controls.add(searchField);
         controls.add(searchButton);
-        controls.add(new JLabel("   Type:"));
+        controls.add(Theme.formLabel("      Dosage type"));
         controls.add(typeBox);
-        controls.add(new JLabel("   Sort:"));
+        controls.add(Theme.formLabel("      Sort by"));
         controls.add(sortBox);
 
-        // the records list
+        // the records list, with the actions on the selected record underneath
         recordsList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        JScrollPane recordsScroll = new JScrollPane(recordsList);
-        recordsScroll.setBorder(BorderFactory.createTitledBorder("Dispensed prescriptions"));
+        Theme.styleList(recordsList, false);
 
-        // the statistic and the delete button across the bottom
-        JPanel stats = new JPanel(new GridLayout(0, 1, 0, 2));
-        stats.setBorder(BorderFactory.createTitledBorder("Statistic"));
-        stats.add(averageLabel);
-        stats.add(byTypeLabel);
-        stats.add(countLabel);
-
-        JButton refillButton = new JButton("Refill selected repeat");
-        JButton deleteButton = new JButton("Delete selected record");
-        JPanel recordButtons = new JPanel(new GridLayout(0, 1, 0, 6));
+        countLabel.setForeground(Theme.MUTED);
+        JButton refillButton = Theme.secondaryButton("Refill selected repeat");
+        JButton deleteButton = Theme.dangerButton("Delete selected record");
+        JPanel recordButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         recordButtons.add(refillButton);
         recordButtons.add(deleteButton);
-        JPanel buttonsHolder = new JPanel(new BorderLayout());
-        buttonsHolder.add(recordButtons, BorderLayout.NORTH);
+        JPanel listBottom = new JPanel(new BorderLayout());
+        listBottom.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
+        listBottom.add(countLabel, BorderLayout.WEST);
+        listBottom.add(recordButtons, BorderLayout.EAST);
 
-        JPanel bottom = new JPanel(new BorderLayout(10, 0));
-        bottom.add(stats, BorderLayout.CENTER);
-        bottom.add(buttonsHolder, BorderLayout.EAST);
+        JPanel listArea = new JPanel(new BorderLayout());
+        listArea.add(controls, BorderLayout.NORTH);
+        listArea.add(Theme.scroll(recordsList), BorderLayout.CENTER);
+        listArea.add(listBottom, BorderLayout.SOUTH);
+        controls.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
 
-        setLayout(new BorderLayout(6, 6));
-        add(controls, BorderLayout.NORTH);
-        add(recordsScroll, BorderLayout.CENTER);
-        add(bottom, BorderLayout.SOUTH);
+        // the statistic: one big figure, its caption, and the breakdown by type
+        averageLabel.setFont(Theme.BIG_NUMBER_FONT);
+        averageLabel.setForeground(Theme.BLUE);
+        averageCaption.setForeground(Theme.MUTED);
+        byTypeLabel.setForeground(Theme.TEXT);
+        JPanel stats = new JPanel(new GridLayout(0, 1, 0, 4));
+        stats.add(averageLabel);
+        stats.add(averageCaption);
+        stats.add(byTypeLabel);
+
+        setLayout(new BorderLayout(0, 14));
+        add(Theme.card("Dispensed prescriptions", listArea), BorderLayout.CENTER);
+        add(Theme.card("Statistic", stats), BorderLayout.SOUTH);
 
         // every control simply redraws the list with the new choices
         searchButton.addActionListener(e -> refresh());
@@ -194,18 +202,19 @@ public class RecordsPanel extends JPanel {
         for (Prescription p : shown) {
             recordsModel.addElement(p);
         }
-        countLabel.setText(" Showing " + shown.size() + " of " + pharmacy.getRecords().size() + " records.");
+        countLabel.setText("Showing " + shown.size() + " of " + pharmacy.getRecords().size() + " records");
 
         // the statistic, always over ALL records, whatever the search shows
-        averageLabel.setText(String.format(" Average paid per prescription (incl. 8%% fee): %.2f EUR",
-                all.averageTotal()));
+        averageLabel.setText(String.format("%.2f EUR", all.averageTotal()));
+        averageCaption.setText("Average paid per prescription (incl. 8% dispensing fee), over all "
+                + pharmacy.getRecords().size() + " records");
         Map<DosageType, Double> byType = all.averageTotalByType();
         if (byType.isEmpty()) {
-            byTypeLabel.setText(" By dosage type: no records yet.");
+            byTypeLabel.setText("By dosage type: no records yet.");
         } else {
-            String text = " By dosage type:";
+            String text = "By dosage type:";
             for (DosageType type : byType.keySet()) {
-                text = text + String.format("   %s %.2f EUR", type, byType.get(type));
+                text = text + String.format("     %s  %.2f EUR", type, byType.get(type));
             }
             byTypeLabel.setText(text);
         }

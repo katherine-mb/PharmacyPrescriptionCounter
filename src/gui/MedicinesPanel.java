@@ -60,16 +60,16 @@ public class MedicinesPanel extends JPanel {
         this.window = window;
 
         // the form, labels WEST, fields CENTER
-        JPanel labels = new JPanel(new GridLayout(0, 1, 0, 6));
-        labels.add(new JLabel("Code:"));
-        labels.add(new JLabel("Name:"));
-        labels.add(new JLabel("Dosage type:"));
-        labels.add(new JLabel("Price per unit (EUR):"));
-        labels.add(new JLabel("Units in stock:"));
-        labels.add(new JLabel("Over the counter:"));
-        labels.add(new JLabel("Most per sale:"));
+        JPanel labels = new JPanel(new GridLayout(0, 1, 0, 10));
+        labels.add(Theme.formLabel("Code"));
+        labels.add(Theme.formLabel("Name"));
+        labels.add(Theme.formLabel("Dosage type"));
+        labels.add(Theme.formLabel("Price per unit (EUR)"));
+        labels.add(Theme.formLabel("Units in stock"));
+        labels.add(Theme.formLabel("Over the counter"));
+        labels.add(Theme.formLabel("Most per sale"));
 
-        JPanel fields = new JPanel(new GridLayout(0, 1, 0, 6));
+        JPanel fields = new JPanel(new GridLayout(0, 1, 0, 10));
         fields.add(codeField);
         fields.add(nameField);
         fields.add(typeBox);
@@ -78,43 +78,54 @@ public class MedicinesPanel extends JPanel {
         fields.add(otcBox);
         fields.add(maxPerSaleField);
 
-        JPanel form = new JPanel(new BorderLayout(10, 0));
+        JPanel form = new JPanel(new BorderLayout(14, 0));
         form.add(labels, BorderLayout.WEST);
         form.add(fields, BorderLayout.CENTER);
 
-        JButton addButton = new JButton("Add medicine");
-        JPanel formButtons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton addButton = Theme.primaryButton("Add medicine");
+        JPanel formButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        formButtons.setBorder(BorderFactory.createEmptyBorder(16, 0, 0, 0));
         formButtons.add(addButton);
 
-        JPanel entry = new JPanel(new BorderLayout(0, 6));
-        entry.setBorder(BorderFactory.createTitledBorder("New medicine"));
-        entry.add(form, BorderLayout.CENTER);
-        entry.add(formButtons, BorderLayout.SOUTH);
+        JPanel formArea = new JPanel(new BorderLayout());
+        formArea.add(form, BorderLayout.CENTER);
+        formArea.add(formButtons, BorderLayout.SOUTH);
 
-        // north of a holder, so the form keeps its natural height instead of stretching
+        // north of a holder, so the card keeps its natural height instead of stretching
         JPanel entryHolder = new JPanel(new BorderLayout());
-        entryHolder.add(entry, BorderLayout.NORTH);
+        entryHolder.add(Theme.card("New medicine", formArea), BorderLayout.NORTH);
+        entryHolder.setPreferredSize(new Dimension(400, 0));
 
         // the list, with the actions on the selected medicine underneath
         medicinesList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        JScrollPane medicinesScroll = new JScrollPane(medicinesList);
-        medicinesScroll.setBorder(BorderFactory.createTitledBorder("Medicines"));
+        Theme.styleList(medicinesList, false);
 
-        JButton restockButton = new JButton("Restock selected");
-        JButton sellButton = new JButton("Sell over the counter");
-        JButton removeButton = new JButton("Remove selected");
-        JPanel listButtons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton restockButton = Theme.secondaryButton("Restock selected");
+        JButton sellButton = Theme.secondaryButton("Sell over the counter");
+        JButton removeButton = Theme.dangerButton("Remove selected");
+        JPanel listButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        listButtons.setBorder(BorderFactory.createEmptyBorder(12, 0, 0, 0));
         listButtons.add(restockButton);
+        listButtons.add(Box.createHorizontalStrut(8));
         listButtons.add(sellButton);
+        listButtons.add(Box.createHorizontalStrut(8));
         listButtons.add(removeButton);
 
-        JPanel listArea = new JPanel(new BorderLayout(0, 6));
-        listArea.add(medicinesScroll, BorderLayout.CENTER);
+        JPanel listArea = new JPanel(new BorderLayout());
+        listArea.add(Theme.scroll(medicinesList), BorderLayout.CENTER);
         listArea.add(listButtons, BorderLayout.SOUTH);
 
-        setLayout(new BorderLayout(6, 6));
-        add(entryHolder, BorderLayout.WEST);
-        add(listArea, BorderLayout.CENTER);
+        // the low-stock warning: an amber bar along the bottom
+        lowStockLabel.setOpaque(true);
+        lowStockLabel.setFont(Theme.BOLD_FONT);
+        lowStockLabel.setBorder(BorderFactory.createEmptyBorder(10, 14, 10, 14));
+
+        JPanel centre = new JPanel(new BorderLayout(14, 0));
+        centre.add(entryHolder, BorderLayout.WEST);
+        centre.add(Theme.card("Medicines in stock", listArea), BorderLayout.CENTER);
+
+        setLayout(new BorderLayout(0, 14));
+        add(centre, BorderLayout.CENTER);
         add(lowStockLabel, BorderLayout.SOUTH);
 
         // the listeners
@@ -122,7 +133,7 @@ public class MedicinesPanel extends JPanel {
         restockButton.addActionListener(e -> onRestock());
         sellButton.addActionListener(e -> onSell());
         removeButton.addActionListener(e -> onRemove());
-        otcBox.addItemListener(e -> updateMaxPerSaleField());   // Lesson 15, section 5.1
+        otcBox.addItemListener(e -> updateMaxPerSaleField());
         updateMaxPerSaleField();
     }
 
@@ -274,13 +285,17 @@ public class MedicinesPanel extends JPanel {
         PharmacyReport report = new PharmacyReport(pharmacy.getRecords(), pharmacy.getMedicines());
         List<Medicine> low = report.lowStock(LOW_STOCK_LIMIT);
         if (low.isEmpty()) {
-            lowStockLabel.setText(" Stock: every medicine has at least " + LOW_STOCK_LIMIT + " units.");
+            lowStockLabel.setText("Stock is fine: every medicine has at least " + LOW_STOCK_LIMIT + " units.");
+            lowStockLabel.setBackground(Theme.LIGHT_BLUE);
+            lowStockLabel.setForeground(Theme.DARK_BLUE);
         } else {
-            String text = " Low stock, order soon:";
+            String text = "Low stock, order soon:";
             for (Medicine m : low) {
-                text = text + "   " + m.getName() + " (" + m.getStock() + ")";
+                text = text + "     " + m.getName() + " (" + m.getStock() + " left)";
             }
             lowStockLabel.setText(text);
+            lowStockLabel.setBackground(Theme.WARNING_BACKGROUND);
+            lowStockLabel.setForeground(Theme.WARNING_TEXT);
         }
     }
 }

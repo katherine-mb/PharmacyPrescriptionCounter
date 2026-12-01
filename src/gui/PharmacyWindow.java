@@ -43,6 +43,14 @@ public class PharmacyWindow {
     // The one line at the bottom where every message appears
     private final JLabel statusLabel = new JLabel(" ");
 
+    // The navigation buttons in the blue header, one per screen
+    private final JButton counterNav = new JButton("Counter");
+    private final JButton recordsNav = new JButton("Records");
+    private final JButton medicinesNav = new JButton("Medicines");
+
+    // The live "3 waiting" count in the header
+    private final JLabel waitingBadge = new JLabel();
+
     // The three screens
     private final CounterPanel counterPanel;
     private final RecordsPanel recordsPanel;
@@ -64,10 +72,23 @@ public class PharmacyWindow {
         cards.add(recordsPanel, RECORDS);
         cards.add(medicinesPanel, MEDICINES);
 
+        // White space around the screens, so nothing touches the window's edge
+        cards.setBorder(BorderFactory.createEmptyBorder(14, 14, 10, 14));
+
+        // The status bar: light blue, along the bottom
+        statusLabel.setFont(Theme.BASE_FONT);
+        JPanel statusBar = new JPanel(new BorderLayout());
+        statusBar.setBackground(Theme.LIGHT_BLUE);
+        statusBar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(1, 0, 0, 0, Theme.BORDER),
+                BorderFactory.createEmptyBorder(7, 12, 7, 12)));
+        statusBar.add(statusLabel, BorderLayout.CENTER);
+
         frame.setJMenuBar(buildMenuBar());               // setJMenuBar, not add
-        frame.setLayout(new BorderLayout(6, 6));
+        frame.setLayout(new BorderLayout());
+        frame.add(buildHeader(), BorderLayout.NORTH);
         frame.add(cards, BorderLayout.CENTER);
-        frame.add(statusLabel, BorderLayout.SOUTH);
+        frame.add(statusBar, BorderLayout.SOUTH);
 
         // Closing is our decision, so we can ask about unsaved work first
         frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
@@ -78,9 +99,10 @@ public class PharmacyWindow {
             }
         });
 
-        frame.setSize(900, 560);
+        frame.setSize(1060, 680);
+        frame.setMinimumSize(new Dimension(900, 600));
         frame.setLocationRelativeTo(null);
-        refreshAll();
+        showScreen(COUNTER);
 
         if (loaded) {
             showMessage("Loaded " + pharmacy.getFile() + ".", false);
@@ -95,9 +117,68 @@ public class PharmacyWindow {
     }
 
     /**
+     * Builds the blue header: the application's name on the left, the three
+     * navigation buttons in the middle and the waiting count on the right.
+     * The navigation buttons are a third way to reach the screens, after the
+     * View menu and its shortcuts.
+     *
+     * @return the finished header
+     */
+    private JPanel buildHeader() {
+        JLabel title = new JLabel("Pharmacy Prescription Counter");
+        title.setFont(Theme.TITLE_FONT);
+        title.setForeground(Color.WHITE);
+
+        JPanel nav = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
+        nav.setOpaque(false);                            // let the blue show through
+        for (JButton button : new JButton[] {counterNav, recordsNav, medicinesNav}) {
+            button.setFocusPainted(false);
+            button.setOpaque(true);
+            button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+            nav.add(button);
+        }
+        counterNav.addActionListener(e -> showScreen(COUNTER));
+        recordsNav.addActionListener(e -> showScreen(RECORDS));
+        medicinesNav.addActionListener(e -> showScreen(MEDICINES));
+
+        waitingBadge.setFont(Theme.BOLD_FONT);
+        waitingBadge.setForeground(Theme.BLUE);
+        waitingBadge.setBackground(Color.WHITE);
+        waitingBadge.setOpaque(true);
+        waitingBadge.setBorder(BorderFactory.createEmptyBorder(5, 12, 5, 12));
+
+        JPanel header = new JPanel(new BorderLayout(20, 0));
+        header.setBackground(Theme.BLUE);
+        header.setBorder(BorderFactory.createEmptyBorder(12, 18, 12, 18));
+        header.add(title, BorderLayout.WEST);
+        header.add(nav, BorderLayout.CENTER);
+        header.add(waitingBadge, BorderLayout.EAST);
+        return header;
+    }
+
+    /**
+     * Shows which screen is open: its navigation button turns white with blue
+     * text, the other two stay blue.
+     *
+     * @param active the button of the screen that is now showing
+     */
+    private void highlightNav(JButton active) {
+        for (JButton button : new JButton[] {counterNav, recordsNav, medicinesNav}) {
+            if (button == active) {
+                button.setBackground(Color.WHITE);
+                button.setForeground(Theme.BLUE);
+                button.setBorder(BorderFactory.createEmptyBorder(7, 16, 7, 16));
+            } else {
+                button.setBackground(Theme.DARK_BLUE);
+                button.setForeground(Color.WHITE);
+                button.setBorder(BorderFactory.createEmptyBorder(7, 16, 7, 16));
+            }
+        }
+    }
+
+    /**
      * Builds File, View, Counter and Help, with mnemonics and shortcuts.
      * Every item is one line that calls a method which already exists.
-     * (Lesson 16, section 6.2: "One action, three ways to reach it")
      *
      * @return the finished menu bar
      */
@@ -167,6 +248,13 @@ public class PharmacyWindow {
     private void showScreen(String name) {
         refreshAll();
         deck.show(cards, name);
+        if (name.equals(COUNTER)) {
+            highlightNav(counterNav);
+        } else if (name.equals(RECORDS)) {
+            highlightNav(recordsNav);
+        } else {
+            highlightNav(medicinesNav);
+        }
     }
 
     /**
@@ -184,6 +272,13 @@ public class PharmacyWindow {
             title = title + " *";
         }
         frame.setTitle(title);
+
+        int waiting = pharmacy.getWaitingCount();
+        if (waiting == 1) {
+            waitingBadge.setText("1 customer waiting");
+        } else {
+            waitingBadge.setText(waiting + " customers waiting");
+        }
     }
 
     /**
@@ -193,11 +288,18 @@ public class PharmacyWindow {
      * @param isError true for a problem the user must fix
      */
     public void showMessage(String text, boolean isError) {
-        statusLabel.setText(" " + text);
+        statusLabel.setText(text);
         if (isError) {
-            statusLabel.setForeground(Color.RED);
+            statusLabel.setForeground(Theme.RED);
+
+            // A larger, red message inside the dialog, so it is easy to read
+            JLabel message = new JLabel(text);
+            message.setFont(Theme.HEADING_FONT);
+            message.setForeground(Theme.RED);
+            message.setBorder(BorderFactory.createEmptyBorder(6, 4, 6, 12));
+            JOptionPane.showMessageDialog(frame, message, "Please check", JOptionPane.WARNING_MESSAGE);
         } else {
-            statusLabel.setForeground(Color.BLACK);
+            statusLabel.setForeground(Theme.DARK_BLUE);
         }
     }
 
@@ -253,7 +355,7 @@ public class PharmacyWindow {
         }
         JFileChooser fc = chooser("Open pharmacy data");
         if (fc.showOpenDialog(frame) != JFileChooser.APPROVE_OPTION) {
-            return;                                         // test the int first (Lesson 16, 5.1)
+            return;                                         // test the int first
         }
         Path chosen = fc.getSelectedFile().toPath();
         if (pharmacy.load(chosen)) {
@@ -331,7 +433,7 @@ public class PharmacyWindow {
         }
     }
 
-    /** File > Exit and the window's X: ask first, then close. (Lesson 16, section 6.3) */
+    /** File > Exit and the window's X: ask first, then close */
     private void onExit() {
         if (pharmacy.getWaitingCount() > 0) {
             boolean leave = confirm(pharmacy.getWaitingCount()
@@ -359,17 +461,18 @@ public class PharmacyWindow {
                 "About", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // ------------------------------------------------------------------
-    // Starting the program
-    // ------------------------------------------------------------------
-
     /**
      * Starts the application. The window is built on Swing's own thread.
-     * (Lesson 14, section 8: "The thread nobody mentions")
      *
      * @param args not used
      */
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new PharmacyWindow().show());
+        SwingUtilities.invokeLater(() -> {
+            // The colours and fonts must be set before ANY component is created,
+            // including the ones built as fields of PharmacyWindow
+            Theme.apply();
+            PharmacyWindow window = new PharmacyWindow();
+            window.show();
+        });
     }
 }

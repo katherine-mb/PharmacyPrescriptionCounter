@@ -54,15 +54,15 @@ public class CounterPanel extends JPanel {
         this.window = window;
 
         // the form: labels WEST, fields CENTER, so they line up
-        JPanel labels = new JPanel(new GridLayout(0, 1, 0, 6));
-        labels.add(new JLabel("Patient name:"));
-        labels.add(new JLabel("Doctor:"));
-        labels.add(new JLabel("Medicine:"));
-        labels.add(new JLabel("Quantity:"));
-        labels.add(new JLabel("Kind:"));
-        labels.add(new JLabel("Refills (repeat only):"));
+        JPanel labels = new JPanel(new GridLayout(0, 1, 0, 10));
+        labels.add(Theme.formLabel("Patient name"));
+        labels.add(Theme.formLabel("Doctor"));
+        labels.add(Theme.formLabel("Medicine"));
+        labels.add(Theme.formLabel("Quantity"));
+        labels.add(Theme.formLabel("Kind"));
+        labels.add(Theme.formLabel("Refills (repeat only)"));
 
-        JPanel fields = new JPanel(new GridLayout(0, 1, 0, 6));
+        JPanel fields = new JPanel(new GridLayout(0, 1, 0, 10));
         fields.add(patientField);
         fields.add(doctorField);
         fields.add(medicineBox);
@@ -70,43 +70,49 @@ public class CounterPanel extends JPanel {
         fields.add(kindBox);
         fields.add(refillsField);
 
-        JPanel form = new JPanel(new BorderLayout(10, 0));
+        JPanel form = new JPanel(new BorderLayout(14, 0));
         form.add(labels, BorderLayout.WEST);
         form.add(fields, BorderLayout.CENTER);
 
-        JButton handInButton = new JButton("Hand in prescription");
-        JPanel formButtons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton handInButton = Theme.primaryButton("Hand in prescription");
+        JPanel formButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        formButtons.setBorder(BorderFactory.createEmptyBorder(16, 0, 0, 0));
         formButtons.add(handInButton);
 
-        JPanel entry = new JPanel(new BorderLayout(0, 6));
-        entry.setBorder(BorderFactory.createTitledBorder("New customer"));
-        entry.add(form, BorderLayout.CENTER);
-        entry.add(formButtons, BorderLayout.SOUTH);
+        JPanel formArea = new JPanel(new BorderLayout());
+        formArea.add(form, BorderLayout.CENTER);
+        formArea.add(formButtons, BorderLayout.SOUTH);
 
-        // north of a holder, so the form keeps its natural height instead of stretching
+        // north of a holder, so the card keeps its natural height instead of stretching
         JPanel entryHolder = new JPanel(new BorderLayout());
-        entryHolder.add(entry, BorderLayout.NORTH);
+        entryHolder.add(Theme.card("New customer", formArea), BorderLayout.NORTH);
+        entryHolder.setPreferredSize(new Dimension(400, 0));
 
-        // the waiting list
+        // the waiting list, numbered so everyone can see their place
         JList<Prescription> waitingList = new JList<>(waitingModel);
-        JScrollPane waitingScroll = new JScrollPane(waitingList);
-        waitingScroll.setBorder(BorderFactory.createTitledBorder("Waiting list (served in arrival order)"));
+        Theme.styleList(waitingList, true);
 
-        JButton serveButton = new JButton("Serve next customer");
+        nextLabel.setFont(Theme.BOLD_FONT);
+        nextLabel.setForeground(Theme.DARK_BLUE);
+        JButton serveButton = Theme.primaryButton("Serve next customer");
         JPanel bottom = new JPanel(new BorderLayout(10, 0));
+        bottom.setBorder(BorderFactory.createEmptyBorder(12, 0, 0, 0));
         bottom.add(nextLabel, BorderLayout.CENTER);
         bottom.add(serveButton, BorderLayout.EAST);
 
-        setLayout(new BorderLayout(6, 6));
+        JPanel waitingArea = new JPanel(new BorderLayout());
+        waitingArea.add(Theme.scroll(waitingList), BorderLayout.CENTER);
+        waitingArea.add(bottom, BorderLayout.SOUTH);
+
+        setLayout(new BorderLayout(14, 0));
         add(entryHolder, BorderLayout.WEST);
-        add(waitingScroll, BorderLayout.CENTER);
-        add(bottom, BorderLayout.SOUTH);
+        add(Theme.card("Waiting list  -  served in arrival order", waitingArea), BorderLayout.CENTER);
 
         // the listeners
         handInButton.addActionListener(e -> onHandIn());
-        quantityField.addActionListener(e -> onHandIn());        // Enter also hands in
+        quantityField.addActionListener(e -> onHandIn());
         serveButton.addActionListener(e -> onServeNext());
-        kindBox.addItemListener(e -> updateRefillsField());       // Lesson 15, section 5.1
+        kindBox.addItemListener(e -> updateRefillsField());
         updateRefillsField();
     }
 
@@ -202,10 +208,9 @@ public class CounterPanel extends JPanel {
 
         Prescription next = pharmacy.getNextWaiting();
         if (next == null) {
-            nextLabel.setText(" Nobody is waiting.");
+            nextLabel.setText("Nobody is waiting.");
         } else {
-            nextLabel.setText(" Next: " + next.getPatientName() + "   (" + pharmacy.getWaitingCount()
-                    + " waiting)");
+            nextLabel.setText("Next:  " + next.getPatientName());
         }
 
         // keep the medicine that was chosen, if it is still there
