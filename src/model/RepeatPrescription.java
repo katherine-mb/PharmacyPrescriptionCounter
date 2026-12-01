@@ -2,6 +2,10 @@ package model;
 /**
  * A prescription for a long-term medicine is dispensed several times
  * A repeat prescription IS A prescription.
+ *
+ * Name: Aikaterini Balanika
+ * ID: 277271
+ * Personalization Row Number: 1
  */
 public class RepeatPrescription extends Prescription{
 

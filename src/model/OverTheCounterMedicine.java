@@ -6,6 +6,7 @@ package model;
  *
  * Name: Aikaterini Melitini Balanika
  * ID: 277271
+ * Personalization Row Number: 1
  */
 public class OverTheCounterMedicine extends Medicine {
 

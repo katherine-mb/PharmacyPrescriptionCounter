@@ -16,6 +16,7 @@ import model.Prescription;
  *
  * Name: Aikaterini Balanika
  * ID: 277271
+ * Personalization Row Number: 1
  */
 
 public class PharmacyReport {
@@ -54,7 +55,7 @@ public class PharmacyReport {
      * The same average, worked out separately for each dosage type.
      * groupingBy sorts the records into one box per type, and averagingDouble
      * averages each box
-     * Wrapped in a TreeMap so the types come out in a fixed order. (Lesson 12, 6.3)
+     * Wrapped in a TreeMap so the types come out in a fixed order.
      *
      * @return each dosage type that has records, with its average total in euro
      */

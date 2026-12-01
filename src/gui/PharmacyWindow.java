@@ -19,6 +19,7 @@ import store.Pharmacy;
  *
  * Name: Aikaterini Balanika
  * ID: 277271
+ * Personalization Row Number: 1
  */
 
 public class PharmacyWindow {

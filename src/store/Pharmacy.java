@@ -42,7 +42,7 @@ public class Pharmacy {
 
     /**
      * The file the data was last loaded from or saved to. Not final: the user can
-     * choose another with Open or Save As. (Lesson 16, section 6.1)
+     * choose another with Open or Save As.
      */
     private Path file = DEFAULT_FILE;
 
@@ -116,7 +116,7 @@ public class Pharmacy {
             return false;
         }
         String key = code.trim();
-        // anyMatch: is there at least one? (Lesson 12, section 4.3)
+        // anyMatch: is there at least one?
         boolean usedByRecord = records.stream()
                 .anyMatch(p -> p.getMedicine().getCode().equals(key));
         boolean usedByWaiting = waitingList.getAll().stream()
@@ -269,7 +269,7 @@ public class Pharmacy {
 
     /**
      * Returns the dispensed prescriptions as a read-only view: the window can read
-     * them but cannot add or remove any. (Lesson 13, the bookings() method)
+     * them but cannot add or remove any
      *
      * @return a read-only view of the records
      */

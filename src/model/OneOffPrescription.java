@@ -2,6 +2,9 @@ package model;
 /**
  * A prescription dispensed once only, e.g. a course of antibiotics.
  * A one-off prescription IS A prescription.
+ * Name: Aikaterini Balanika
+ * ID: 277271
+ * Personalization Row Number: 1
  */
 public class OneOffPrescription extends Prescription {
 

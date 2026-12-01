@@ -9,7 +9,11 @@ import java.util.Queue;
 
 /**
  * The counter's waiting list: prescriptions are served strictly in the order
- * they were handed in. This is the extra feature of personalization row 1.
+ * they were handed in.
+ *
+ * Name: Aikaterini Balanika
+ * ID: 277271
+ * Personalization Row Number: 1
  */
 public class WaitingList {
 
